@@ -24,6 +24,7 @@
   --danger-border: rgba(255, 122, 110, 0.28);
 
   --radius: 16px;
+  --radius-md: 12px;
   --radius-sm: 10px;
   --shadow: 0 24px 64px rgba(0, 0, 0, 0.45);
   --shadow-soft: 0 10px 30px rgba(0, 0, 0, 0.3);
@@ -946,7 +947,7 @@ select:focus-visible,
   gap: 8px;
   padding: 10px 12px;
   border: 1px solid rgba(245, 181, 68, 0.14);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius);
   background: linear-gradient(90deg, rgba(245, 181, 68, 0.09), rgba(245, 181, 68, 0.02));
 }
 
