@@ -1,0 +1,30 @@
+name: easyoffer-web-demo
+
+# Same-origin demo stack for M5. It joins the local backend Compose network
+# (offer-service/compose.backend-local.yaml) and serves the production bundle
+# through nginx on http://127.0.0.1:8088.
+#
+# Start the backend first:
+#   cd ../offer-service
+#   docker compose -f compose.backend-local.yaml up -d
+# Then from offer-web:
+#   docker compose -f compose.demo.yaml up -d --build
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: easyoffer/offer-web:local
+    environment:
+      # Service alias of the backend app on the external network below.
+      BACKEND_UPSTREAM: http://app:8080
+    ports:
+      - "127.0.0.1:8088:80"
+    restart: unless-stopped
+    networks:
+      - backend
+
+networks:
+  backend:
+    external: true
+    name: easyoffer-backend-local_default

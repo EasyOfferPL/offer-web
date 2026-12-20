@@ -3,11 +3,14 @@
 Small React frontend that demonstrates the EasyOffer backend: offers, technology
 analytics, salary statistics and source data completeness.
 
-> Status: **M4 - tested and reviewed analytics frontend**. Offers, technology
-> popularity and trend, salary distribution and trend, and source data
-> completeness are implemented against the verified contract. Unit/component
-> tests plus the responsive and accessibility review are complete. This
-> repository is not yet evidence for F-030; that requires G5 (deployed demo).
+> Status: **M5 - same-origin deployment, smoke test and acceptance captures
+> complete locally**. Offers, technology popularity and trend, salary
+> distribution and trend, and source data completeness are implemented against
+> the verified contract. Unit/component tests plus the responsive and
+> accessibility review are complete. The production Docker/nginx stack, browser
+> smoke test and demo captures are documented in
+> [`docs/smoke-test-m5.md`](docs/smoke-test-m5.md); the same image is ready to
+> run on an assigned public hostname.
 
 ## Stack
 
@@ -71,6 +74,7 @@ port 8080 stays busy.
 | --- | --- | --- |
 | `VITE_API_BASE_URL` | yes | Public API base path, default `/api` |
 | `API_PROXY_TARGET` | no | Dev-only proxy target |
+| `BACKEND_UPSTREAM` | no | nginx runtime proxy target in the production container (default `http://backend:8080`, no trailing slash) |
 
 Never put backend secrets (for example `X-Dataset-Export-Key`) in any `VITE_*`
 variable: everything prefixed with `VITE_` ends up in the browser bundle.
@@ -87,9 +91,43 @@ variable: everything prefixed with `VITE_` ends up in the browser bundle.
 | `npm run lint` | ESLint |
 | `npm test` | Vitest helper and server-rendered component tests |
 
+## Production deployment (same origin)
+
+`Dockerfile` builds the static bundle (`VITE_API_BASE_URL=/api`) and serves it
+from `nginx` on port `80`. nginx provides the SPA fallback for deep links,
+proxies `/api/*` to `BACKEND_UPSTREAM` with the prefix stripped, blocks
+`/api/v1.0/admin/*` with `404`, adds basic security/cache headers and exposes
+`GET /healthz`.
+
+```powershell
+docker build -t easyoffer/offer-web:local .
+docker run --rm -p 127.0.0.1:8088:80 `
+  -e BACKEND_UPSTREAM=http://host.docker.internal:8080 `
+  easyoffer/offer-web:local
+```
+
+For the local M5 demo with the `offer-service` Compose stack:
+
+```powershell
+# offer-service
+docker compose -f compose.backend-local.yaml up -d
+
+# offer-web
+docker compose -f compose.demo.yaml up -d --build
+```
+
+The demo is then available at `http://127.0.0.1:8088`. Full details, nginx
+settings and verification commands are in
+[`docs/deployment.md`](docs/deployment.md). Smoke-test results and acceptance
+screenshots are in [`docs/smoke-test-m5.md`](docs/smoke-test-m5.md).
+
 ## Structure
 
 ```
+Dockerfile      production image: Vite build + nginx same-origin runtime
+compose.demo.yaml  local M5 demo stack joining the backend Compose network
+nginx/          nginx template: SPA fallback, /api proxy, admin block, caching
+docs/           contract notes, deployment guide, M5 smoke evidence/screenshots
 src/
   api/          config, contract types, error type, single fetch client, endpoints
   app/          route table
@@ -138,7 +176,8 @@ repository (DEC-012) and must be copied into this repository manually.
 - [x] M2 — offer list, filters, details
 - [x] M3 — technology, salary and completeness views
 - [x] M4 - tests, responsive/accessibility review
-- [ ] M5 — same-origin deployment, smoke test, demo rehearsal
+- [x] M5 - same-origin deployment, smoke test, demo rehearsal (verified with the
+  production nginx container; see [`docs/smoke-test-m5.md`](docs/smoke-test-m5.md))
 
 Dev-only page for reviewing request states: http://localhost:5173/dev/ui-states
 (it is not included in production builds).
